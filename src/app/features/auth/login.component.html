@@ -1,0 +1,65 @@
+<div class="fullscreen-auth-container">
+  <div class="brand-panel">
+    <div>
+      <div class="official-logo-pill">
+        <img src="assets/images/jeebly-official-logo.png" alt="Jeebly" class="official-logo-image" />
+      </div>
+      <h1 class="brand-heading">
+        Welcome Back to<br />
+        <span class="pink-accent">Jeebly</span> ODMS Portal!
+      </h1>
+      <p class="brand-subtitle">
+        Multi-Company Order Delivery Management System with Strict Tenant, Role &amp; Scope Isolation
+      </p>
+    </div>
+    <div class="brand-footer">Jeebly RMS • Multi-Tenant Management Portal</div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-top-bar">
+      <small>Role-Based Access Control</small>
+    </div>
+
+    <div class="form-inner-content">
+      <h2>Sign In</h2>
+      <p class="form-lead">Click a role card to auto-fill demo credentials or enter your account details:</p>
+
+      <div class="persona-cards-grid">
+        <button
+          *ngFor="let r of quickRoles"
+          type="button"
+          class="persona-card-btn"
+          [class.selected]="selectedRoleKey === r.key"
+          (click)="selectRole(r)">
+          <div class="persona-card-head">
+            <strong>{{ r.title }}</strong>
+            <app-status-badge [status]="r.badge" variant="scope"></app-status-badge>
+          </div>
+          <small>{{ r.sub }}</small>
+        </button>
+      </div>
+
+      <div *ngIf="loginError" class="login-error-banner">{{ loginError }}</div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="submit()">
+        <div class="form-field">
+          <label>Email <span class="required-asterisk">*</span></label>
+          <input type="email" formControlName="email" placeholder="admin@company.ae" />
+          <span class="field-error" *ngIf="isInvalid('email')">Please enter a valid email address.</span>
+        </div>
+
+        <div class="form-field">
+          <label>Password <span class="required-asterisk">*</span></label>
+          <input type="password" formControlName="password" placeholder="Enter password" />
+          <span class="field-error" *ngIf="isInvalid('password')">Password is required.</span>
+        </div>
+
+        <button type="submit" class="btn-primary submit-btn" [disabled]="isLoading">
+          {{ isLoading ? 'Signing In...' : 'Sign In to Jeebly ODMS' }}
+        </button>
+      </form>
+    </div>
+
+    <div class="form-bottom-bar">Jeebly RMS • Multi-Tenant ODMS</div>
+  </div>
+</div>

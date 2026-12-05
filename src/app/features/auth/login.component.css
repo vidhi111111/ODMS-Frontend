@@ -1,0 +1,128 @@
+.fullscreen-auth-container {
+  width: 100vw;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  overflow-x: hidden;
+}
+.brand-panel {
+  background: linear-gradient(165deg, #1c456e 0%, #163758 45%, #0e2945 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  padding: 56px 32px 30px;
+  min-height: 100vh;
+}
+.official-logo-pill {
+  background: #fff;
+  border-radius: 18px;
+  padding: 10px 22px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  display: inline-flex;
+}
+.official-logo-image {
+  height: 50px;
+  width: auto;
+  max-width: 175px;
+  object-fit: contain;
+}
+.brand-heading {
+  font-family: var(--font-header);
+  font-size: clamp(24px, 2.2vw, 34px);
+  font-weight: 800;
+  color: #fff;
+  margin: 26px 0 0;
+  line-height: 1.24;
+}
+.pink-accent { color: #DC1D47; }
+.brand-subtitle {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 13.5px;
+  max-width: 390px;
+  margin: 12px auto 0;
+}
+.brand-footer { font-size: 12px; opacity: 0.75; }
+
+.form-panel {
+  background: #fff;
+  padding: 30px 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+}
+.form-top-bar {
+  display: flex;
+  justify-content: flex-end;
+  color: #64748b;
+  font-weight: 600;
+}
+.form-inner-content {
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+}
+.form-inner-content h2 { font-size: 30px; margin-bottom: 6px; }
+.form-lead { color: #64748b; font-size: 13px; margin: 0 0 14px; }
+
+.persona-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.persona-card-btn {
+  padding: 12px 13px;
+  border-radius: 11px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.18s;
+}
+.persona-card-btn:hover,
+.persona-card-btn.selected {
+  border-color: #DC1D47;
+  background: #fde8ed;
+}
+.persona-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.persona-card-btn strong {
+  font-family: var(--font-header);
+  font-size: 12.5px;
+  color: #163758;
+}
+.persona-card-btn small { color: #64748b; font-size: 11px; }
+
+.login-error-banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #ffe0e2;
+  color: #c52d35;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+form .form-field { margin-bottom: 14px; }
+.submit-btn {
+  width: 100%;
+  min-height: 46px;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.form-bottom-bar { text-align: center; font-size: 12px; color: #94a3b8; }
+
+@media (max-width: 900px) {
+  .fullscreen-auth-container { grid-template-columns: 1fr; }
+  .brand-panel, .form-panel { min-height: auto; padding: 28px 20px; }
+}
+@media (max-width: 600px) {
+  .persona-cards-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,286 @@
+<app-toast
+  [message]="toastMessage"
+  [type]="toastType"
+  [visible]="showToast"
+  (dismissed)="showToast = false">
+</app-toast>
+
+<div class="companies-page">
+  <app-page-header
+    badgeText="Super Admin • Global Scope"
+    title="Company Onboarding & Management"
+    subtitle="Provision isolated tenant companies and automatically assign their initial Company Admin in one atomic transaction"
+    actionLabel="Onboard Company"
+    (actionClick)="openCreateDrawer()">
+  </app-page-header>
+
+  <section class="kpi-strip">
+    <div class="kpi-card blue-kpi">
+      <div class="kpi-meta">
+        <span class="kpi-value">{{ totalCompanies }}</span>
+        <span class="kpi-label">Total Registered Companies</span>
+      </div>
+    </div>
+
+    <div class="kpi-card red-kpi">
+      <div class="kpi-meta">
+        <span class="kpi-value">{{ activeCount }}</span>
+        <span class="kpi-label">Active Tenants</span>
+      </div>
+    </div>
+
+    <div class="kpi-card neutral-kpi">
+      <div class="kpi-meta">
+        <span class="kpi-value">{{ inactiveCount }}</span>
+        <span class="kpi-label">Inactive / Suspended Tenants</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="filter-bar-card">
+    <div class="filter-grid">
+      <div class="filter-field">
+        <label for="companySearch">Search Company</label>
+        <input
+          id="companySearch"
+          type="search"
+          placeholder="Search by company name, code, or contact email..."
+          [value]="searchQuery"
+          (input)="onSearchChange($any($event.target).value)" />
+      </div>
+
+      <div class="filter-field">
+        <label for="statusSelect">Tenant Status</label>
+        <select
+          id="statusSelect"
+          [value]="statusFilter"
+          (change)="onStatusFilterChange($any($event.target).value)">
+          <option value="">All Statuses</option>
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="INACTIVE">INACTIVE</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" class="btn-reset" (click)="clearFilters()">Reset Filters</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="table-card">
+    <div *ngIf="isLoading" class="state-message">Loading registered companies...</div>
+
+    <div class="table-responsive" *ngIf="!isLoading">
+      <table class="jeebly-table">
+        <thead>
+          <tr>
+            <th>COMPANY NAME</th>
+            <th>SLUG / CODE</th>
+            <th>INITIAL COMPANY ADMIN</th>
+            <th>OUTLETS</th>
+            <th>USERS</th>
+            <th>STATUS</th>
+            <th class="text-center">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let company of companies">
+            <td>
+              <div class="company-primary-cell">
+                <div class="company-avatar">{{ company.name.charAt(0).toUpperCase() }}</div>
+                <div>
+                  <strong>{{ company.name }}</strong>
+                  <small>{{ company.email || company.phone || 'Tenant Workspace' }}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="code-chip">{{ company.code || '—' }}</span>
+            </td>
+            <td>
+              <div class="admin-cell" *ngIf="company.admin; else noAdmin">
+                <strong>{{ company.admin.name }}</strong>
+                <small>{{ company.admin.email }} • {{ company.admin.mobile_number }}</small>
+              </div>
+              <ng-template #noAdmin>
+                <span class="muted-label">Assigned</span>
+              </ng-template>
+            </td>
+            <td>
+              <span class="metric-pill">{{ company.outlet_count || 0 }}</span>
+            </td>
+            <td>
+              <span class="metric-pill">{{ company.user_count || 1 }}</span>
+            </td>
+            <td>
+              <app-status-badge [status]="company.status || 'ACTIVE'"></app-status-badge>
+            </td>
+            <td class="actions-col">
+              <div class="action-buttons">
+                <button
+                  type="button"
+                  class="btn-action edit"
+                  (click)="openEditDrawer(company)"
+                  title="Edit Company">
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="btn-action toggle"
+                  [class.deactivate]="(company.status || 'ACTIVE').toUpperCase() === 'ACTIVE'"
+                  (click)="toggleStatus(company)">
+                  {{ (company.status || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'Deactivate' : 'Activate' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="companies.length === 0">
+            <td colspan="7" class="empty-row">
+              No companies match your criteria. Click "Onboard Company" to provision a tenant and its Company Admin.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="drawer-backdrop" *ngIf="showDrawer" (click)="closeDrawer()">
+  <aside class="drawer-sheet" (click)="$event.stopPropagation()">
+    <header class="drawer-header">
+      <div>
+        <span class="tx-tag">{{ editingCompany ? 'Update Tenant' : 'Atomic DB Transaction' }}</span>
+        <h2>{{ editingCompany ? 'Edit Company Details' : 'Onboard New Company & Admin' }}</h2>
+        <p>
+          {{ editingCompany
+            ? 'Modify company profile details or active status.'
+            : 'Creates the Company and exactly one initial Company Admin in a single transaction.' }}
+        </p>
+      </div>
+      <button type="button" class="btn-close" (click)="closeDrawer()">×</button>
+    </header>
+
+    <div *ngIf="formError" class="alert-error-box">
+      {{ formError }}
+    </div>
+
+    <form [formGroup]="companyForm" (ngSubmit)="saveCompany()" class="drawer-form" novalidate>
+      <div class="section-divider-title">1. Company Profile</div>
+
+      <div class="form-grid-2">
+        <div class="field-box">
+          <label>Company Name <span class="required-star">*</span></label>
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="e.g. Acme Foods LLC"
+            (input)="onNameInput($any($event.target).value)" />
+          <small class="err-text" *ngIf="f['name'].touched && f['name'].invalid">
+            Company name is required (min 2 chars).
+          </small>
+        </div>
+
+        <div class="field-box">
+          <label>Unique Company Code</label>
+          <input
+            type="text"
+            formControlName="code"
+            placeholder="e.g. acme-foods" />
+        </div>
+
+        <div class="field-box">
+          <label>Company Contact Email</label>
+          <input
+            type="email"
+            formControlName="email"
+            placeholder="contact@company.com" />
+        </div>
+
+        <div class="field-box">
+          <label>Company Contact Phone</label>
+          <input
+            type="tel"
+            formControlName="phone"
+            placeholder="e.g. 9715000000" />
+        </div>
+
+        <div class="field-box span-2">
+          <label>Headquarters Address</label>
+          <input
+            type="text"
+            formControlName="address"
+            placeholder="Building, Street, City" />
+        </div>
+
+        <div class="field-box">
+          <label>Company Status <span class="required-star">*</span></label>
+          <select formControlName="status">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="INACTIVE">INACTIVE</option>
+          </select>
+        </div>
+      </div>
+
+      <ng-container *ngIf="!editingCompany">
+        <div class="section-divider-title">2. Initial Company Admin (Provisioned Atomically)</div>
+
+        <div class="form-grid-2">
+          <div class="field-box">
+            <label>Admin Full Name <span class="required-star">*</span></label>
+            <input
+              type="text"
+              formControlName="admin_name"
+              placeholder="e.g. Priya Sharma" />
+            <small class="err-text" *ngIf="f['admin_name'].touched && f['admin_name'].invalid">
+              Admin name is required.
+            </small>
+          </div>
+
+          <div class="field-box">
+            <label>Admin Login Email <span class="required-star">*</span></label>
+            <input
+              type="email"
+              formControlName="admin_email"
+              placeholder="priya@company.com" />
+            <small class="err-text" *ngIf="f['admin_email'].touched && f['admin_email'].invalid">
+              Valid unique email is required.
+            </small>
+          </div>
+
+          <div class="field-box">
+            <label>Admin Mobile (10 Digits) <span class="required-star">*</span></label>
+            <input
+              type="tel"
+              maxlength="10"
+              formControlName="admin_mobile"
+              placeholder="9876543210" />
+            <small class="err-text" *ngIf="f['admin_mobile'].touched && f['admin_mobile'].invalid">
+              Enter a 10-digit mobile number.
+            </small>
+          </div>
+
+          <div class="field-box">
+            <label>Initial Password <span class="required-star">*</span></label>
+            <input
+              type="password"
+              formControlName="admin_password"
+              placeholder="Min 6 characters" />
+            <small class="err-text" *ngIf="f['admin_password'].touched && f['admin_password'].invalid">
+              Password must be at least 6 characters.
+            </small>
+          </div>
+        </div>
+      </ng-container>
+
+      <footer class="drawer-footer">
+        <button type="button" class="btn-cancel" (click)="closeDrawer()" [disabled]="isSaving">
+          Cancel
+        </button>
+        <button type="submit" class="btn-submit" [disabled]="isSaving">
+          {{ isSaving ? 'Processing Transaction...' : (editingCompany ? 'Save Changes' : 'Create Company & Admin') }}
+        </button>
+      </footer>
+    </form>
+  </aside>
+</div>
