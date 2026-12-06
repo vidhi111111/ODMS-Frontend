@@ -11,27 +11,8 @@ import { NavMenuItem, SidebarComponent } from '../sidebar/sidebar.component';
   selector: 'app-super-admin-layout',
   standalone: true,
   imports: [CommonModule, RouterModule, HeaderComponent, SidebarComponent, BreadcrumbComponent, ToastStackComponent],
-  template: `
-    <div class="layout-shell">
-      <app-header [collapsed]="collapsed" (menuToggle)="toggleSidebar()"></app-header>
-      <app-toast-stack></app-toast-stack>
-      <div class="body-container">
-        <app-sidebar
-          heading="SUPER ADMIN"
-          [items]="menuItems"
-          [collapsed]="collapsed"
-          [mobileOpen]="mobileOpen"
-          footerTitle="GLOBAL SCOPE"
-          footerText="Platform Governance Console"
-          (closeMobile)="mobileOpen = false">
-        </app-sidebar>
-        <main class="content-area" [class.collapsed]="collapsed">
-          <app-breadcrumb></app-breadcrumb>
-          <router-outlet></router-outlet>
-        </main>
-      </div>
-    </div>
-  `
+  templateUrl: './super-admin-layout.component.html',
+  styleUrls: ['./super-admin-layout.component.css']
 })
 export class SuperAdminLayoutComponent implements OnInit {
   private readonly authService = inject(AuthService);

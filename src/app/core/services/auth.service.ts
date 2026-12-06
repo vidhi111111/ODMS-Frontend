@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, finalize, map, tap } from 'rxjs/operators';
+import { catchError, map, tap } from 'rxjs/operators';
 import { ApiService } from './api.service';
 
 export interface LoginRequest {
@@ -53,6 +54,7 @@ const USER_KEY = 'current_user';
 })
 export class AuthService {
   private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
 
   private readonly currentUserSubject = new BehaviorSubject<UserContext | null>(this.readStoredUser());
   public readonly currentUser$: Observable<UserContext | null> = this.currentUserSubject.asObservable();
@@ -179,14 +181,11 @@ export class AuthService {
 
   logout(): void {
     const hasToken = !!this.getToken();
+    this.clearSession();
     if (hasToken) {
-      this.api.post('/logout', {}).pipe(
-        catchError(() => of(null)),
-        finalize(() => this.clearSession())
-      ).subscribe();
-    } else {
-      this.clearSession();
+      this.api.post('/logout', {}).pipe(catchError(() => of(null))).subscribe();
     }
+    this.router.navigateByUrl('/login');
   }
 
   private readStoredUser(): UserContext | null {

@@ -1,0 +1,35 @@
+<div class="feature-page">
+  <app-page-header
+    badgeText="Company Admin • Access Control"
+    title="Roles & Fixed Permission Catalogue"
+    subtitle="System roles and company-scoped custom roles backed by the fixed ODMS permission catalogue">
+  </app-page-header>
+
+  <div class="feature-grid">
+    <section class="card-panel">
+      <h3>Available Roles ({{ roles.length }})</h3>
+      <div class="item-list">
+        <div class="list-row" *ngFor="let r of roles">
+          <div>
+            <strong>{{ r.name }}</strong>
+            <small>{{ r.description || 'Custom Company Role' }}</small>
+          </div>
+          <div class="badge-group">
+            <app-status-badge [status]="r.scope || 'COMPANY'"></app-status-badge>
+            <app-status-badge [status]="r.is_system ? 'SYSTEM' : 'CUSTOM'"></app-status-badge>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card-panel">
+      <h3>Fixed Permission Catalogue ({{ permissions.length }})</h3>
+      <div class="perm-grid">
+        <div class="perm-chip" *ngFor="let p of permissions">
+          <strong>{{ p.name }}</strong>
+          <small>{{ p.module || 'module' }} • {{ p.action || 'action' }}</small>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

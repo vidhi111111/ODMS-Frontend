@@ -1,0 +1,12 @@
+<div class="summary-card" [ngClass]="variant + '-card'">
+  <div class="card-left">
+    <div class="card-icon-wrap">
+      <ng-content select="[kpi-icon]"></ng-content>
+    </div>
+    <div>
+      <span class="summary-value">{{ value }}</span>
+      <span class="summary-label">{{ label }}</span>
+    </div>
+  </div>
+  <div *ngIf="subLabel" class="summary-subpill">{{ subLabel }}</div>
+</div>

@@ -17,27 +17,12 @@
 
   <div class="form-panel">
     <div class="form-top-bar">
-      <small>Role-Based Access Control</small>
+      
     </div>
 
     <div class="form-inner-content">
       <h2>Sign In</h2>
-      <p class="form-lead">Click a role card to auto-fill demo credentials or enter your account details:</p>
-
-      <div class="persona-cards-grid">
-        <button
-          *ngFor="let r of quickRoles"
-          type="button"
-          class="persona-card-btn"
-          [class.selected]="selectedRoleKey === r.key"
-          (click)="selectRole(r)">
-          <div class="persona-card-head">
-            <strong>{{ r.title }}</strong>
-            <app-status-badge [status]="r.badge" variant="scope"></app-status-badge>
-          </div>
-          <small>{{ r.sub }}</small>
-        </button>
-      </div>
+      <p class="form-lead">Enter your account credentials to continue:</p>
 
       <div *ngIf="loginError" class="login-error-banner">{{ loginError }}</div>
 

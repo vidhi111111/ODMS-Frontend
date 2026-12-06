@@ -1,0 +1,14 @@
+<div class="pagination-bar" *ngIf="total > 0">
+  <span>Showing {{ startItem }}–{{ endItem }} of {{ total }}</span>
+  <div class="pagination-controls">
+    <button class="page-number" [disabled]="page <= 1" (click)="changePage(page - 1)">‹</button>
+    <button
+      *ngFor="let p of pages"
+      class="page-number"
+      [class.active]="p === page"
+      (click)="changePage(p)">
+      {{ p }}
+    </button>
+    <button class="page-number" [disabled]="page >= totalPages" (click)="changePage(page + 1)">›</button>
+  </div>
+</div>

@@ -1,0 +1,19 @@
+<div class="layout-shell">
+  <app-header [collapsed]="collapsed" (menuToggle)="toggleSidebar()"></app-header>
+  <app-toast-stack></app-toast-stack>
+  <div class="body-container">
+    <app-sidebar
+      heading="SUPER ADMIN"
+      [items]="menuItems"
+      [collapsed]="collapsed"
+      [mobileOpen]="mobileOpen"
+      footerTitle="GLOBAL SCOPE"
+      footerText="Platform Governance Console"
+      (closeMobile)="mobileOpen = false">
+    </app-sidebar>
+    <main class="content-area" [class.collapsed]="collapsed">
+      <app-breadcrumb></app-breadcrumb>
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

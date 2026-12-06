@@ -5,27 +5,8 @@ import { Component, Input } from '@angular/core';
   selector: 'app-status-badge',
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <span class="status-badge" [ngClass]="badgeClass">{{ displayLabel }}</span>
-  `,
-  styles: [`
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 5px 10px;
-      border-radius: 20px;
-      font-size: 10.5px;
-      font-weight: 700;
-      font-family: var(--font-header);
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-    .badge-active { color: #128346; background: #dcfce8; }
-    .badge-inactive { color: #c52d35; background: #ffe0e2; }
-    .badge-busy { color: #a65a00; background: #fff1c5; }
-    .badge-scope { color: #163758; background: #eef4fb; }
-    .badge-category { color: #DC1D47; background: #fde8ed; }
-  `]
+  templateUrl: './status-badge.component.html',
+  styleUrls: ['./status-badge.component.css']
 })
 export class StatusBadgeComponent {
   @Input() status: string | boolean = '';

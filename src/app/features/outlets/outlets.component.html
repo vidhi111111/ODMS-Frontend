@@ -1,0 +1,33 @@
+<div class="feature-page">
+  <app-page-header
+    badgeText="Company & Outlet Scope"
+    title="Outlets & Outlet Manager Mapping"
+    subtitle="Manage company outlets and user_outlet manager mappings">
+  </app-page-header>
+
+  <section class="table-card">
+    <table class="jeebly-table">
+      <thead>
+        <tr>
+          <th>OUTLET NAME</th>
+          <th>CODE / IDENTITY</th>
+          <th>CITY</th>
+          <th>STATUS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let o of outlets">
+          <td><strong>{{ o.name }}</strong></td>
+          <td>{{ o.code || o.identity || '—' }}</td>
+          <td>{{ o.city || '—' }}</td>
+          <td>
+            <app-status-badge [status]="o.status || 'ACTIVE'"></app-status-badge>
+          </td>
+        </tr>
+        <tr *ngIf="outlets.length === 0">
+          <td colspan="4" class="empty-cell">No outlets registered in this scope yet.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>

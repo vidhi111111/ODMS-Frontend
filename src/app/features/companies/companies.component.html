@@ -1,286 +1,96 @@
-<app-toast
-  [message]="toastMessage"
-  [type]="toastType"
-  [visible]="showToast"
-  (dismissed)="showToast = false">
-</app-toast>
+<app-page-header
+  title="Companies"
+  subtitle="Manage registered companies and their initial Company Admin"
+>
+  <button *ngIf="permissionService.has('add_company')" (click)="openCreateDrawer()" style="background:#DC1D47;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer;">
+    + Create Company
+  </button>
+</app-page-header>
 
-<div class="companies-page">
-  <app-page-header
-    badgeText="Super Admin • Global Scope"
-    title="Company Onboarding & Management"
-    subtitle="Provision isolated tenant companies and automatically assign their initial Company Admin in one atomic transaction"
-    actionLabel="Onboard Company"
-    (actionClick)="openCreateDrawer()">
-  </app-page-header>
+<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin-top:20px;">
+  <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+    <input
+      type="text"
+      [value]="searchQuery"
+      (input)="onSearchChange($any($event.target).value)"
+      placeholder="Search company name, code or address..."
+      style="flex:1;min-width:220px;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;"
+    />
+    <select
+      [value]="statusFilter"
+      (change)="onStatusFilterChange($any($event.target).value)"
+      style="padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;"
+    >
+      <option value="ALL">All Statuses</option>
+      <option value="ACTIVE">Active</option>
+      <option value="INACTIVE">Inactive</option>
+    </select>
+  </div>
 
-  <section class="kpi-strip">
-    <div class="kpi-card blue-kpi">
-      <div class="kpi-meta">
-        <span class="kpi-value">{{ totalCompanies }}</span>
-        <span class="kpi-label">Total Registered Companies</span>
-      </div>
-    </div>
-
-    <div class="kpi-card red-kpi">
-      <div class="kpi-meta">
-        <span class="kpi-value">{{ activeCount }}</span>
-        <span class="kpi-label">Active Tenants</span>
-      </div>
-    </div>
-
-    <div class="kpi-card neutral-kpi">
-      <div class="kpi-meta">
-        <span class="kpi-value">{{ inactiveCount }}</span>
-        <span class="kpi-label">Inactive / Suspended Tenants</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="filter-bar-card">
-    <div class="filter-grid">
-      <div class="filter-field">
-        <label for="companySearch">Search Company</label>
-        <input
-          id="companySearch"
-          type="search"
-          placeholder="Search by company name, code, or contact email..."
-          [value]="searchQuery"
-          (input)="onSearchChange($any($event.target).value)" />
-      </div>
-
-      <div class="filter-field">
-        <label for="statusSelect">Tenant Status</label>
-        <select
-          id="statusSelect"
-          [value]="statusFilter"
-          (change)="onStatusFilterChange($any($event.target).value)">
-          <option value="">All Statuses</option>
-          <option value="ACTIVE">ACTIVE</option>
-          <option value="INACTIVE">INACTIVE</option>
-        </select>
-      </div>
-
-      <div class="filter-actions">
-        <button type="button" class="btn-reset" (click)="clearFilters()">Reset Filters</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="table-card">
-    <div *ngIf="isLoading" class="state-message">Loading registered companies...</div>
-
-    <div class="table-responsive" *ngIf="!isLoading">
-      <table class="jeebly-table">
-        <thead>
-          <tr>
-            <th>COMPANY NAME</th>
-            <th>SLUG / CODE</th>
-            <th>INITIAL COMPANY ADMIN</th>
-            <th>OUTLETS</th>
-            <th>USERS</th>
-            <th>STATUS</th>
-            <th class="text-center">ACTIONS</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let company of companies">
-            <td>
-              <div class="company-primary-cell">
-                <div class="company-avatar">{{ company.name.charAt(0).toUpperCase() }}</div>
-                <div>
-                  <strong>{{ company.name }}</strong>
-                  <small>{{ company.email || company.phone || 'Tenant Workspace' }}</small>
-                </div>
-              </div>
-            </td>
-            <td>
-              <span class="code-chip">{{ company.code || '—' }}</span>
-            </td>
-            <td>
-              <div class="admin-cell" *ngIf="company.admin; else noAdmin">
-                <strong>{{ company.admin.name }}</strong>
-                <small>{{ company.admin.email }} • {{ company.admin.mobile_number }}</small>
-              </div>
-              <ng-template #noAdmin>
-                <span class="muted-label">Assigned</span>
-              </ng-template>
-            </td>
-            <td>
-              <span class="metric-pill">{{ company.outlet_count || 0 }}</span>
-            </td>
-            <td>
-              <span class="metric-pill">{{ company.user_count || 1 }}</span>
-            </td>
-            <td>
-              <app-status-badge [status]="company.status || 'ACTIVE'"></app-status-badge>
-            </td>
-            <td class="actions-col">
-              <div class="action-buttons">
-                <button
-                  type="button"
-                  class="btn-action edit"
-                  (click)="openEditDrawer(company)"
-                  title="Edit Company">
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  class="btn-action toggle"
-                  [class.deactivate]="(company.status || 'ACTIVE').toUpperCase() === 'ACTIVE'"
-                  (click)="toggleStatus(company)">
-                  {{ (company.status || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'Deactivate' : 'Activate' }}
-                </button>
-              </div>
-            </td>
-          </tr>
-
-          <tr *ngIf="companies.length === 0">
-            <td colspan="7" class="empty-row">
-              No companies match your criteria. Click "Onboard Company" to provision a tenant and its Company Admin.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr style="background:#163758;color:#fff;text-align:left;">
+        <th style="padding:12px;">Company Name</th>
+        <th style="padding:12px;">Code</th>
+        <th style="padding:12px;">Admin</th>
+        <th style="padding:12px;">Address</th>
+        <th style="padding:12px;">Status</th>
+        <th style="padding:12px;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let c of companies" style="border-bottom:1px solid #e2e8f0;">
+        <td style="padding:12px;font-weight:600;color:#163758;">{{ c.name }}</td>
+        <td style="padding:12px;font-family:monospace;">{{ c.code }}</td>
+        <td style="padding:12px;">{{ c.admin?.name || '-' }}<br><small style="color:#64748b;">{{ c.admin?.email || '' }}</small></td>
+        <td style="padding:12px;color:#64748b;">{{ c.address || '-' }}</td>
+        <td style="padding:12px;">
+          <app-toggle-switch
+            *ngIf="permissionService.has('change_company_status'); else statusBadge"
+            [checked]="c.is_active"
+            (toggled)="toggleStatus(c)">
+          </app-toggle-switch>
+          <ng-template #statusBadge>
+            <app-status-badge [status]="c.is_active ? 'ACTIVE' : 'INACTIVE'"></app-status-badge>
+          </ng-template>
+        </td>
+        <td style="padding:12px;">
+          <button *ngIf="permissionService.has('change_company')" (click)="openEditDrawer(c)" style="background:#eef4fb;color:#163758;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600;">
+            Edit
+          </button>
+        </td>
+      </tr>
+      <tr *ngIf="!isLoading && companies.length === 0">
+        <td colspan="6" style="padding:24px;text-align:center;color:#64748b;">No companies found.</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
 
-<div class="drawer-backdrop" *ngIf="showDrawer" (click)="closeDrawer()">
-  <aside class="drawer-sheet" (click)="$event.stopPropagation()">
-    <header class="drawer-header">
-      <div>
-        <span class="tx-tag">{{ editingCompany ? 'Update Tenant' : 'Atomic DB Transaction' }}</span>
-        <h2>{{ editingCompany ? 'Edit Company Details' : 'Onboard New Company & Admin' }}</h2>
-        <p>
-          {{ editingCompany
-            ? 'Modify company profile details or active status.'
-            : 'Creates the Company and exactly one initial Company Admin in a single transaction.' }}
-        </p>
-      </div>
-      <button type="button" class="btn-close" (click)="closeDrawer()">×</button>
-    </header>
-
-    <div *ngIf="formError" class="alert-error-box">
-      {{ formError }}
-    </div>
-
-    <form [formGroup]="companyForm" (ngSubmit)="saveCompany()" class="drawer-form" novalidate>
-      <div class="section-divider-title">1. Company Profile</div>
-
-      <div class="form-grid-2">
-        <div class="field-box">
-          <label>Company Name <span class="required-star">*</span></label>
-          <input
-            type="text"
-            formControlName="name"
-            placeholder="e.g. Acme Foods LLC"
-            (input)="onNameInput($any($event.target).value)" />
-          <small class="err-text" *ngIf="f['name'].touched && f['name'].invalid">
-            Company name is required (min 2 chars).
-          </small>
-        </div>
-
-        <div class="field-box">
-          <label>Unique Company Code</label>
-          <input
-            type="text"
-            formControlName="code"
-            placeholder="e.g. acme-foods" />
-        </div>
-
-        <div class="field-box">
-          <label>Company Contact Email</label>
-          <input
-            type="email"
-            formControlName="email"
-            placeholder="contact@company.com" />
-        </div>
-
-        <div class="field-box">
-          <label>Company Contact Phone</label>
-          <input
-            type="tel"
-            formControlName="phone"
-            placeholder="e.g. 9715000000" />
-        </div>
-
-        <div class="field-box span-2">
-          <label>Headquarters Address</label>
-          <input
-            type="text"
-            formControlName="address"
-            placeholder="Building, Street, City" />
-        </div>
-
-        <div class="field-box">
-          <label>Company Status <span class="required-star">*</span></label>
-          <select formControlName="status">
-            <option value="ACTIVE">ACTIVE</option>
-            <option value="INACTIVE">INACTIVE</option>
-          </select>
-        </div>
-      </div>
+<div *ngIf="showDrawer" style="position:fixed;inset:0;background:rgba(22,55,88,.45);display:flex;justify-content:flex-end;z-index:1000;">
+  <div style="background:#fff;width:460px;max-width:95vw;height:100%;overflow:auto;padding:24px;">
+    <h3 style="margin:0 0 16px;color:#163758;">{{ editingCompany ? 'Edit Company' : 'Create Company' }}</h3>
+    <div *ngIf="formError" style="background:#fde8ed;color:#DC1D47;padding:10px 12px;border-radius:8px;margin-bottom:12px;">{{ formError }}</div>
+    <form [formGroup]="companyForm" (ngSubmit)="saveCompany()" style="display:flex;flex-direction:column;gap:12px;">
+      <label>Company Name * <input formControlName="name" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
+      <label>Company Code <input formControlName="code" [readonly]="!!editingCompany" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
+      <label>Address <input formControlName="address" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
 
       <ng-container *ngIf="!editingCompany">
-        <div class="section-divider-title">2. Initial Company Admin (Provisioned Atomically)</div>
-
-        <div class="form-grid-2">
-          <div class="field-box">
-            <label>Admin Full Name <span class="required-star">*</span></label>
-            <input
-              type="text"
-              formControlName="admin_name"
-              placeholder="e.g. Priya Sharma" />
-            <small class="err-text" *ngIf="f['admin_name'].touched && f['admin_name'].invalid">
-              Admin name is required.
-            </small>
-          </div>
-
-          <div class="field-box">
-            <label>Admin Login Email <span class="required-star">*</span></label>
-            <input
-              type="email"
-              formControlName="admin_email"
-              placeholder="priya@company.com" />
-            <small class="err-text" *ngIf="f['admin_email'].touched && f['admin_email'].invalid">
-              Valid unique email is required.
-            </small>
-          </div>
-
-          <div class="field-box">
-            <label>Admin Mobile (10 Digits) <span class="required-star">*</span></label>
-            <input
-              type="tel"
-              maxlength="10"
-              formControlName="admin_mobile"
-              placeholder="9876543210" />
-            <small class="err-text" *ngIf="f['admin_mobile'].touched && f['admin_mobile'].invalid">
-              Enter a 10-digit mobile number.
-            </small>
-          </div>
-
-          <div class="field-box">
-            <label>Initial Password <span class="required-star">*</span></label>
-            <input
-              type="password"
-              formControlName="admin_password"
-              placeholder="Min 6 characters" />
-            <small class="err-text" *ngIf="f['admin_password'].touched && f['admin_password'].invalid">
-              Password must be at least 6 characters.
-            </small>
-          </div>
-        </div>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:8px 0;" />
+        <h4 style="margin:0;color:#163758;">Initial Company Admin</h4>
+        <label>Admin Name * <input formControlName="admin_name" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
+        <label>Admin Email * <input formControlName="admin_email" type="email" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
+        <label>Admin Mobile * <input formControlName="admin_mobile" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
+        <label>Admin Password * <input formControlName="admin_password" type="password" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
       </ng-container>
 
-      <footer class="drawer-footer">
-        <button type="button" class="btn-cancel" (click)="closeDrawer()" [disabled]="isSaving">
-          Cancel
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px;">
+        <button type="button" (click)="closeDrawer()" style="padding:10px 16px;border:1px solid #e2e8f0;background:#fff;border-radius:8px;cursor:pointer;">Cancel</button>
+        <button type="submit" [disabled]="isSaving" style="padding:10px 18px;border:none;background:#DC1D47;color:#fff;border-radius:8px;font-weight:700;cursor:pointer;">
+          {{ isSaving ? 'Saving...' : 'Save' }}
         </button>
-        <button type="submit" class="btn-submit" [disabled]="isSaving">
-          {{ isSaving ? 'Processing Transaction...' : (editingCompany ? 'Save Changes' : 'Create Company & Admin') }}
-        </button>
-      </footer>
+      </div>
     </form>
-  </aside>
+  </div>
 </div>

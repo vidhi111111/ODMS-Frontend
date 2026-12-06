@@ -11,27 +11,8 @@ import { NavMenuItem, SidebarComponent } from '../sidebar/sidebar.component';
   selector: 'app-company-admin-layout',
   standalone: true,
   imports: [CommonModule, RouterModule, HeaderComponent, SidebarComponent, BreadcrumbComponent, ToastStackComponent],
-  template: `
-    <div class="layout-shell">
-      <app-header [collapsed]="collapsed" (menuToggle)="toggleSidebar()"></app-header>
-      <app-toast-stack></app-toast-stack>
-      <div class="body-container">
-        <app-sidebar
-          [heading]="sidebarHeading"
-          [items]="visibleMenuItems"
-          [collapsed]="collapsed"
-          [mobileOpen]="mobileOpen"
-          [footerTitle]="scopeTitle"
-          [footerText]="companyName"
-          (closeMobile)="mobileOpen = false">
-        </app-sidebar>
-        <main class="content-area" [class.collapsed]="collapsed">
-          <app-breadcrumb></app-breadcrumb>
-          <router-outlet></router-outlet>
-        </main>
-      </div>
-    </div>
-  `
+  templateUrl: './company-admin-layout.component.html',
+  styleUrls: ['./company-admin-layout.component.css']
 })
 export class CompanyAdminLayoutComponent implements OnInit {
   private readonly authService = inject(AuthService);

@@ -9,38 +9,8 @@ import { AuthService } from '../../core/services/auth.service';
   selector: 'app-breadcrumb',
   standalone: true,
   imports: [CommonModule, RouterModule],
-  template: `
-    <nav class="breadcrumb-bar">
-      <ng-container *ngFor="let crumb of breadcrumbs; let last = last">
-        <a *ngIf="!last" [routerLink]="crumb.url">{{ crumb.label }}</a>
-        <span *ngIf="last" class="current">{{ crumb.label }}</span>
-        <span *ngIf="!last">/</span>
-      </ng-container>
-    </nav>
-  `,
-  styles: [`
-    .breadcrumb-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 18px 28px 0;
-      font-size: 12.5px;
-      color: #64748b;
-    }
-    .breadcrumb-bar a {
-      color: #64748b;
-      text-decoration: none;
-      font-weight: 500;
-    }
-    .breadcrumb-bar a:hover {
-      color: #DC1D47;
-    }
-    .breadcrumb-bar .current {
-      color: #163758;
-      font-weight: 700;
-      font-family: var(--font-header);
-    }
-  `]
+  templateUrl: './breadcrumb.component.html',
+  styleUrls: ['./breadcrumb.component.css']
 })
 export class BreadcrumbComponent {
   private readonly router = inject(Router);

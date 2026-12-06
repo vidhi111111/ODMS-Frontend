@@ -1,0 +1,9 @@
+<div class="toast-stack">
+  <div
+    *ngFor="let item of toastService.toasts()"
+    class="toast-card"
+    [ngClass]="'toast-' + item.type">
+    <span>{{ item.message }}</span>
+    <button type="button" (click)="toastService.dismiss(item.id)">×</button>
+  </div>
+</div>

@@ -2,9 +2,11 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CompanyRecord, CompanyService } from '../../core/services/company.service';
+import { PermissionService } from '../../core/services/permission.service';
+import { ToastService } from '../../core/services/toast.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.component';
-import { ToastComponent, ToastType } from '../../shared/toast/toast.component';
+import { ToggleSwitchComponent } from '../../shared/toggle-switch/toggle-switch.component';
 
 @Component({
   selector: 'app-companies',
@@ -14,7 +16,7 @@ import { ToastComponent, ToastType } from '../../shared/toast/toast.component';
     ReactiveFormsModule,
     PageHeaderComponent,
     StatusBadgeComponent,
-    ToastComponent
+    ToggleSwitchComponent
   ],
   templateUrl: './companies.component.html',
   styleUrls: ['./companies.component.css']
@@ -22,6 +24,8 @@ import { ToastComponent, ToastType } from '../../shared/toast/toast.component';
 export class CompaniesComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly companyService = inject(CompanyService);
+  private readonly toast = inject(ToastService);
+  public readonly permissionService = inject(PermissionService);
 
   companies: CompanyRecord[] = [];
   totalCompanies = 0;
@@ -29,26 +33,20 @@ export class CompaniesComponent implements OnInit {
   isSaving = false;
 
   searchQuery = '';
-  statusFilter = '';
+  statusFilter: 'ALL' | 'ACTIVE' | 'INACTIVE' = 'ALL';
 
   showDrawer = false;
   editingCompany: CompanyRecord | null = null;
   formError = '';
 
-  toastMessage = '';
-  toastType: ToastType = 'success';
-  showToast = false;
-
   companyForm: FormGroup = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     code: ['', [Validators.maxLength(50)]],
-    email: ['', [Validators.email]],
-    phone: ['', [Validators.maxLength(20)]],
     address: [''],
-    status: ['ACTIVE', [Validators.required]],
+    is_active: [true],
     admin_name: ['', [Validators.required, Validators.minLength(2)]],
     admin_email: ['', [Validators.required, Validators.email]],
-    admin_mobile: ['', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
+    admin_mobile: ['', [Validators.required, Validators.minLength(8)]],
     admin_password: ['', [Validators.required, Validators.minLength(6)]]
   });
 
@@ -56,26 +54,8 @@ export class CompaniesComponent implements OnInit {
     this.loadCompanies();
   }
 
-  get activeCount(): number {
-    return this.companies.filter(c => (c.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length;
-  }
-
-  get inactiveCount(): number {
-    return this.companies.filter(c => (c.status || 'ACTIVE').toUpperCase() === 'INACTIVE').length;
-  }
-
   get f() {
     return this.companyForm.controls;
-  }
-
-  onNameInput(nameValue: string): void {
-    if (!this.editingCompany) {
-      const slug = (nameValue || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-      this.companyForm.patchValue({ code: slug }, { emitEvent: false });
-    }
   }
 
   loadCompanies(): void {
@@ -91,7 +71,7 @@ export class CompaniesComponent implements OnInit {
       },
       error: err => {
         this.isLoading = false;
-        this.triggerToast(err?.error?.message || 'Unable to load companies.', 'error');
+        this.toast.show(err?.error?.message || 'Unable to load companies.', 'error');
       }
     });
   }
@@ -102,46 +82,35 @@ export class CompaniesComponent implements OnInit {
   }
 
   onStatusFilterChange(val: string): void {
-    this.statusFilter = val;
-    this.loadCompanies();
-  }
-
-  clearFilters(): void {
-    this.searchQuery = '';
-    this.statusFilter = '';
+    this.statusFilter = (val as 'ALL' | 'ACTIVE' | 'INACTIVE') || 'ALL';
     this.loadCompanies();
   }
 
   openCreateDrawer(): void {
     this.editingCompany = null;
     this.formError = '';
-
     this.f['admin_name'].setValidators([Validators.required, Validators.minLength(2)]);
     this.f['admin_email'].setValidators([Validators.required, Validators.email]);
-    this.f['admin_mobile'].setValidators([Validators.required, Validators.pattern(/^[0-9]{10}$/)]);
+    this.f['admin_mobile'].setValidators([Validators.required, Validators.minLength(8)]);
     this.f['admin_password'].setValidators([Validators.required, Validators.minLength(6)]);
     Object.values(this.f).forEach(ctrl => ctrl.updateValueAndValidity());
 
     this.companyForm.reset({
       name: '',
       code: '',
-      email: '',
-      phone: '',
       address: '',
-      status: 'ACTIVE',
+      is_active: true,
       admin_name: '',
       admin_email: '',
       admin_mobile: '',
       admin_password: ''
     });
-
     this.showDrawer = true;
   }
 
   openEditDrawer(company: CompanyRecord): void {
     this.editingCompany = company;
     this.formError = '';
-
     this.f['admin_name'].clearValidators();
     this.f['admin_email'].clearValidators();
     this.f['admin_mobile'].clearValidators();
@@ -151,16 +120,9 @@ export class CompaniesComponent implements OnInit {
     this.companyForm.reset({
       name: company.name || '',
       code: company.code || '',
-      email: company.email || '',
-      phone: company.phone || '',
       address: company.address || '',
-      status: (company.status || 'ACTIVE').toUpperCase(),
-      admin_name: company.admin?.name || '',
-      admin_email: company.admin?.email || '',
-      admin_mobile: company.admin?.mobile_number || '',
-      admin_password: ''
+      is_active: company.is_active
     });
-
     this.showDrawer = true;
   }
 
@@ -174,9 +136,8 @@ export class CompaniesComponent implements OnInit {
   saveCompany(): void {
     this.companyForm.markAllAsTouched();
     this.formError = '';
-
     if (this.companyForm.invalid) {
-      this.formError = 'Please complete all required fields accurately.';
+      this.formError = 'Please complete all required fields.';
       return;
     }
 
@@ -186,16 +147,12 @@ export class CompaniesComponent implements OnInit {
     if (this.editingCompany) {
       this.companyService.updateCompany(this.editingCompany.id, {
         name: raw.name.trim(),
-        code: raw.code?.trim(),
-        email: raw.email?.trim(),
-        phone: raw.phone?.trim(),
-        address: raw.address?.trim(),
-        status: raw.status
+        address: raw.address?.trim()
       }).subscribe({
         next: res => {
           this.isSaving = false;
           this.showDrawer = false;
-          this.triggerToast(res.message || 'Company updated successfully.', 'success');
+          this.toast.show(res.message || 'Company updated.', 'success');
           this.loadCompanies();
         },
         error: err => {
@@ -206,53 +163,38 @@ export class CompaniesComponent implements OnInit {
     } else {
       this.companyService.createCompany({
         name: raw.name.trim(),
-        code: raw.code?.trim(),
-        email: raw.email?.trim(),
-        phone: raw.phone?.trim(),
-        address: raw.address?.trim(),
-        status: raw.status,
-        admin: {
-          name: raw.admin_name.trim(),
-          email: raw.admin_email.trim().toLowerCase(),
-          mobile_number: raw.admin_mobile.trim(),
-          password: raw.admin_password
-        }
+        code: raw.code?.trim() || undefined,
+        address: raw.address?.trim() || '',
+        is_active: true,
+        admin_name: raw.admin_name.trim(),
+        admin_email: raw.admin_email.trim().toLowerCase(),
+        admin_mobile: raw.admin_mobile.trim(),
+        admin_password: raw.admin_password
       }).subscribe({
         next: res => {
           this.isSaving = false;
           this.showDrawer = false;
-          this.triggerToast(res.message || 'Company and Company Admin provisioned atomically.', 'success');
+          this.toast.show(res.message || 'Company and initial admin created.', 'success');
           this.loadCompanies();
         },
         error: err => {
           this.isSaving = false;
-          this.formError = err?.error?.message || 'Atomic transaction rolled back due to validation error.';
+          this.formError = err?.error?.message || 'Company creation rolled back.';
         }
       });
     }
   }
 
   toggleStatus(company: CompanyRecord): void {
-    const currentStatus = (company.status || 'ACTIVE').toUpperCase();
-    const nextStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-
-    this.companyService.updateCompanyStatus(company.id, nextStatus).subscribe({
+    const nextActive = !company.is_active;
+    this.companyService.updateCompanyStatus(company.id, nextActive).subscribe({
       next: res => {
-        company.status = res.data?.status || nextStatus;
-        this.triggerToast(`Company "${company.name}" is now ${company.status}.`, 'success');
+        company.is_active = res.data?.is_active ?? nextActive;
+        this.toast.show(`Company "${company.name}" is now ${company.is_active ? 'Active' : 'Inactive'}.`, 'success');
       },
       error: err => {
-        this.triggerToast(err?.error?.message || 'Unable to change company status.', 'error');
+        this.toast.show(err?.error?.message || 'Unable to change company status.', 'error');
       }
     });
-  }
-
-  triggerToast(message: string, type: ToastType): void {
-    this.toastMessage = message;
-    this.toastType = type;
-    this.showToast = true;
-    setTimeout(() => {
-      this.showToast = false;
-    }, 3000);
   }
 }

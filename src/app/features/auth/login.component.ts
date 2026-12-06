@@ -3,12 +3,11 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, StatusBadgeComponent],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
@@ -17,42 +16,13 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  selectedRoleKey = 'super_admin';
   loginError = '';
   isLoading = false;
 
-  readonly quickRoles = [
-    {
-      key: 'super_admin',
-      title: 'Super Admin',
-      sub: 'Platform Console • Global Governance',
-      email: 'superadmin@jeebly.com',
-      password: 'Password@123',
-      badge: 'GLOBAL'
-    },
-    {
-      key: 'company_admin',
-      title: 'Company Admin',
-      sub: 'Priya Sharma • Al Noor Fresh Mart',
-      email: 'priya@alnoormart.ae',
-      password: 'Password@123',
-      badge: 'COMPANY'
-    }
-  ];
-
   loginForm: FormGroup = this.fb.group({
-    email: ['superadmin@jeebly.com', [Validators.required, Validators.email]],
-    password: ['Password@123', [Validators.required]]
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]]
   });
-
-  selectRole(role: typeof this.quickRoles[number]): void {
-    this.selectedRoleKey = role.key;
-    this.loginError = '';
-    this.loginForm.patchValue({
-      email: role.email,
-      password: role.password
-    });
-  }
 
   isInvalid(controlName: string): boolean {
     const ctrl = this.loginForm.get(controlName);

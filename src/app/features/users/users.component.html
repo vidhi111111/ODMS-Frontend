@@ -1,0 +1,37 @@
+<div class="feature-page">
+  <app-page-header
+    badgeText="Company Scope • User Directory"
+    title="Company User Management"
+    subtitle="Manage tenant users, role assignments, and single-level reporting manager hierarchy">
+  </app-page-header>
+
+  <section class="table-card">
+    <table class="jeebly-table">
+      <thead>
+        <tr>
+          <th>NAME</th>
+          <th>EMAIL</th>
+          <th>MOBILE</th>
+          <th>ROLE</th>
+          <th>STATUS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of users">
+          <td><strong>{{ u.name }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.mobile_number }}</td>
+          <td>
+            <span class="role-tag" *ngFor="let r of u.roles">{{ r.name }}</span>
+          </td>
+          <td>
+            <app-status-badge [status]="u.active !== false"></app-status-badge>
+          </td>
+        </tr>
+        <tr *ngIf="users.length === 0">
+          <td colspan="5" class="empty-cell">No users found for this company.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>

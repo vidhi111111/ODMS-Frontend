@@ -1,10 +1,12 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
+import { PermissionService } from '../services/permission.service';
 
-export const authGuard: CanActivateFn = (route) => {
+function checkRouteAccess(route: ActivatedRouteSnapshot) {
   const authService = inject(AuthService);
+  const permissionService = inject(PermissionService);
   const router = inject(Router);
 
   if (!authService.isLoggedIn()) {
@@ -13,27 +15,29 @@ export const authGuard: CanActivateFn = (route) => {
 
   return authService.ensureUserLoaded().pipe(
     map(user => {
-      if (!user) {
+      if (!user || user.active === false) {
+        authService.clearSession();
         return router.createUrlTree(['/login']);
       }
 
       const requiredScope = route.data?.['scope'] as string | undefined;
-      if (requiredScope === 'GLOBAL' && !authService.isSuperAdmin()) {
-        return router.createUrlTree(['/company/dashboard']);
-      }
-      if (requiredScope === 'COMPANY' && authService.isSuperAdmin()) {
-        return router.createUrlTree(['/super-admin/dashboard']);
+      if (requiredScope && !permissionService.canAccessScope(requiredScope)) {
+        return router.createUrlTree([authService.getDefaultRoute()]);
       }
 
       const requiredPerm = route.data?.['permission'] as string | undefined;
-      if (requiredPerm && !authService.hasPermission(requiredPerm)) {
+      if (requiredPerm && !permissionService.has(requiredPerm)) {
         return router.createUrlTree([authService.getDefaultRoute()]);
       }
 
       return true;
     })
   );
-};
+}
+
+export const authGuard: CanActivateFn = (route) => checkRouteAccess(route);
+
+export const authChildGuard: CanActivateChildFn = (childRoute) => checkRouteAccess(childRoute);
 
 export const guestGuard: CanActivateFn = () => {
   const authService = inject(AuthService);

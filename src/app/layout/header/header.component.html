@@ -1,0 +1,41 @@
+<header class="header">
+  <div class="header-left">
+    <button class="menu-toggle-btn" type="button" (click)="menuToggle.emit()" aria-label="Toggle sidebar">☰</button>
+    <a [routerLink]="homeRoute">
+      <img
+        [src]="collapsed ? 'assets/images/favicon.png' : 'assets/images/jeebly-logo.png'"
+        alt="Jeebly"
+        class="brand-logo"
+        [ngClass]="collapsed ? 'compact-logo' : 'full-logo'" />
+    </a>
+    <div class="tenant-badge">
+      <span class="role-pill" [class.super]="isSuperAdmin">{{ roleLabel }}</span>
+      <span>{{ scopeLabel }}</span>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="user-greeting">
+      <span class="greeting-prefix">WELCOME</span>
+      <strong class="greeting-name">{{ userName }}</strong>
+    </div>
+
+    <div class="profile-menu">
+      <button class="profile-trigger" type="button" (click)="dropdownOpen = !dropdownOpen">
+        <span class="profile-avatar">{{ userInitial }}</span>
+        <span>▾</span>
+      </button>
+      <div class="profile-dropdown" *ngIf="dropdownOpen">
+        <div class="profile-meta">
+          <strong>{{ userName }}</strong>
+          <div>{{ userEmail }}</div>
+        </div>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item" type="button" (click)="signOut()">
+          <span class="dropdown-icon-box">⏻</span>
+          <span class="signout-label">Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
