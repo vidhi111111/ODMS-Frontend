@@ -6,12 +6,14 @@ import {
 import { Router } from '@angular/router';
 import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { AuthService } from '../services/auth.service';
 
 let isRedirecting = false;
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
-  const token = localStorage.getItem('access_token');
+  const authService = inject(AuthService);
+  const token = authService.getToken();
 
   const authRequest = token
     ? request.clone({
@@ -24,7 +26,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(authRequest).pipe(
     catchError((error: HttpErrorResponse) => {
       const url = request.url.toLowerCase();
-      const isAuthEndpoint = url.includes('/login');
+      const isAuthEndpoint = url.includes('/login') || url.includes('/logout');
 
       if (
         error.status === 401 &&
@@ -32,9 +34,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         !isRedirecting
       ) {
         isRedirecting = true;
-
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('current_user');
+        authService.clearSession();
 
         router.navigateByUrl('/login').finally(() => {
           isRedirecting = false;

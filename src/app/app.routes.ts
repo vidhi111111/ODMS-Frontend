@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth.guard';
-import { LayoutComponent } from './layout/layout.component';
+import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { SuperAdminLayoutComponent } from './layout/super-admin-layout/super-admin-layout.component';
+import { CompanyAdminLayoutComponent } from './layout/company-admin-layout/company-admin-layout.component';
 
 export const routes: Routes = [
   {
@@ -10,6 +11,7 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/auth/login.component').then(
         m => m.LoginComponent
@@ -17,14 +19,21 @@ export const routes: Routes = [
   },
   {
     path: 'super-admin',
-    component: LayoutComponent,
+    component: SuperAdminLayoutComponent,
     canActivate: [authGuard],
     data: { scope: 'GLOBAL' },
     children: [
       {
         path: '',
-        redirectTo: 'companies',
+        redirectTo: 'dashboard',
         pathMatch: 'full'
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then(
+            m => m.DashboardComponent
+          )
       },
       {
         path: 'companies',
@@ -36,19 +45,18 @@ export const routes: Routes = [
     ]
   },
   {
-    path: '',
-    component: LayoutComponent,
+    path: 'company',
+    component: CompanyAdminLayoutComponent,
     canActivate: [authGuard],
+    data: { scope: 'COMPANY' },
     children: [
       {
-        path: 'companies',
-        redirectTo: 'super-admin/companies',
+        path: '',
+        redirectTo: 'dashboard',
         pathMatch: 'full'
       },
       {
         path: 'dashboard',
-        canActivate: [authGuard],
-        data: { scope: 'COMPANY' },
         loadComponent: () =>
           import('./features/dashboard/dashboard.component').then(
             m => m.DashboardComponent
@@ -88,20 +96,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/riders/riders.component').then(
             m => m.RidersComponent
-          )
-      },
-      {
-        path: 'profile',
-        loadComponent: () =>
-          import('./features/profile/profile.component').then(
-            m => m.ProfileComponent
-          )
-      },
-      {
-        path: 'change-password',
-        loadComponent: () =>
-          import('./features/change-password/change-password.component').then(
-            m => m.ChangePasswordComponent
           )
       }
     ]

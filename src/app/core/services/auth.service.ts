@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { catchError, finalize, map, tap } from 'rxjs/operators';
 import { ApiService } from './api.service';
 
 export interface LoginRequest {
@@ -39,10 +39,14 @@ export interface UserContext {
 export interface LoginResponse {
   success: boolean;
   id: string;
+  company_id?: string | null;
   authentication_token: string;
   token?: string;
   user: UserContext;
 }
+
+const TOKEN_KEY = 'access_token';
+const USER_KEY = 'current_user';
 
 @Injectable({
   providedIn: 'root'
@@ -50,8 +54,14 @@ export interface LoginResponse {
 export class AuthService {
   private readonly api = inject(ApiService);
 
-  public readonly currentUserSignal = signal<UserContext | null>(this.readStoredUser());
-  public readonly user$ = toObservable(this.currentUserSignal);
+  private readonly currentUserSubject = new BehaviorSubject<UserContext | null>(this.readStoredUser());
+  public readonly currentUser$: Observable<UserContext | null> = this.currentUserSubject.asObservable();
+  public readonly user$: Observable<UserContext | null> = this.currentUser$;
+  public readonly isAuthenticated$: Observable<boolean> = this.currentUser$.pipe(
+    map(user => !!user && !!this.getToken())
+  );
+
+  public readonly currentUserSignal = signal<UserContext | null>(this.currentUserSubject.value);
 
   public readonly isSuperAdminSignal = computed(() => {
     const user = this.currentUserSignal();
@@ -70,7 +80,7 @@ export class AuthService {
       tap(res => {
         const token = res.authentication_token || res.token;
         if (token) {
-          localStorage.setItem('access_token', token);
+          localStorage.setItem(TOKEN_KEY, token);
         }
         if (res.user) {
           this.setUser(res.user);
@@ -89,25 +99,51 @@ export class AuthService {
     );
   }
 
+  ensureUserLoaded(): Observable<UserContext | null> {
+    if (!this.getToken()) {
+      return of(null);
+    }
+    const existing = this.currentUserSubject.value;
+    if (existing) {
+      return of(existing);
+    }
+    return this.fetchMe().pipe(
+      map(res => res?.data ?? null),
+      catchError(() => {
+        this.clearSession();
+        return of(null);
+      })
+    );
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem(TOKEN_KEY);
+  }
+
   setUser(user: UserContext): void {
-    localStorage.setItem('current_user', JSON.stringify(user));
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    this.currentUserSubject.next(user);
     this.currentUserSignal.set(user);
   }
 
   isLoggedIn(): boolean {
-    return !!localStorage.getItem('access_token');
+    return !!this.getToken();
   }
 
   getUser(): UserContext | null {
-    return this.currentUserSignal() || this.readStoredUser();
+    return this.currentUserSubject.value || this.readStoredUser();
   }
 
   isSuperAdmin(): boolean {
-    return this.isSuperAdminSignal();
+    const user = this.getUser();
+    if (!user) return false;
+    return user.role?.name === 'super_admin' || user.role?.scope === 'GLOBAL';
   }
 
   isCompanyAdmin(): boolean {
-    return this.isCompanyAdminSignal();
+    const user = this.getUser();
+    if (!user) return false;
+    return user.role?.name === 'company_admin';
   }
 
   hasPermission(permission: string): boolean {
@@ -134,15 +170,28 @@ export class AuthService {
     return '/company/dashboard';
   }
 
-  logout(): void {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('current_user');
+  clearSession(): void {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    this.currentUserSubject.next(null);
     this.currentUserSignal.set(null);
+  }
+
+  logout(): void {
+    const hasToken = !!this.getToken();
+    if (hasToken) {
+      this.api.post('/logout', {}).pipe(
+        catchError(() => of(null)),
+        finalize(() => this.clearSession())
+      ).subscribe();
+    } else {
+      this.clearSession();
+    }
   }
 
   private readStoredUser(): UserContext | null {
     try {
-      const raw = localStorage.getItem('current_user');
+      const raw = localStorage.getItem(USER_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
