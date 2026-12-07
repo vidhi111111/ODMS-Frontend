@@ -73,7 +73,7 @@
     <div *ngIf="formError" style="background:#fde8ed;color:#DC1D47;padding:10px 12px;border-radius:8px;margin-bottom:12px;">{{ formError }}</div>
     <form [formGroup]="companyForm" (ngSubmit)="saveCompany()" style="display:flex;flex-direction:column;gap:12px;">
       <label>Company Name * <input formControlName="name" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
-      <label>Company Code <input formControlName="code" [readonly]="!!editingCompany" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
+      <label *ngIf="editingCompany">Company Code <input formControlName="code" readonly style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;" /></label>
       <label>Address <input formControlName="address" style="width:100%;padding:9px;border:1px solid #e2e8f0;border-radius:8px;" /></label>
 
       <ng-container *ngIf="!editingCompany">

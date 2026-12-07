@@ -163,7 +163,6 @@ export class CompaniesComponent implements OnInit {
     } else {
       this.companyService.createCompany({
         name: raw.name.trim(),
-        code: raw.code?.trim() || undefined,
         address: raw.address?.trim() || '',
         is_active: true,
         admin_name: raw.admin_name.trim(),

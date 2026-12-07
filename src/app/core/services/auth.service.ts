@@ -55,6 +55,7 @@ const USER_KEY = 'current_user';
 export class AuthService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private sessionVerified = false;
 
   private readonly currentUserSubject = new BehaviorSubject<UserContext | null>(this.readStoredUser());
   public readonly currentUser$: Observable<UserContext | null> = this.currentUserSubject.asObservable();
@@ -85,6 +86,7 @@ export class AuthService {
           localStorage.setItem(TOKEN_KEY, token);
         }
         if (res.user) {
+          this.sessionVerified = true;
           this.setUser(res.user);
         }
       })
@@ -103,14 +105,22 @@ export class AuthService {
 
   ensureUserLoaded(): Observable<UserContext | null> {
     if (!this.getToken()) {
+      this.clearSession();
       return of(null);
     }
     const existing = this.currentUserSubject.value;
-    if (existing) {
+    if (existing && this.sessionVerified) {
       return of(existing);
     }
     return this.fetchMe().pipe(
-      map(res => res?.data ?? null),
+      map(res => {
+        if (res?.data?.id && res.data.active !== false) {
+          this.sessionVerified = true;
+          return res.data;
+        }
+        this.clearSession();
+        return null;
+      }),
       catchError(() => {
         this.clearSession();
         return of(null);
@@ -173,6 +183,7 @@ export class AuthService {
   }
 
   clearSession(): void {
+    this.sessionVerified = false;
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     this.currentUserSubject.next(null);
