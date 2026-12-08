@@ -42,8 +42,7 @@ export interface LoginResponse {
   id: string;
   company_id?: string | null;
   authentication_token: string;
-  token?: string;
-  user: UserContext;
+  user?: UserContext;
 }
 
 const TOKEN_KEY = 'access_token';
@@ -81,9 +80,8 @@ export class AuthService {
   login(payload: LoginRequest): Observable<LoginResponse> {
     return this.api.post<LoginResponse>('/login', payload).pipe(
       tap(res => {
-        const token = res.authentication_token || res.token;
-        if (token) {
-          localStorage.setItem(TOKEN_KEY, token);
+        if (res.authentication_token) {
+          localStorage.setItem(TOKEN_KEY, res.authentication_token);
         }
         if (res.user) {
           this.sessionVerified = true;
