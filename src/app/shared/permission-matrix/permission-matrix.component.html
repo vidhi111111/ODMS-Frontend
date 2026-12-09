@@ -1,0 +1,49 @@
+<div class="matrix-wrap">
+  <table class="matrix-table">
+    <thead>
+      <tr>
+        <th>Module</th>
+        <th class="center-col">
+          <label class="select-all-head">
+            <input
+              type="checkbox"
+              [checked]="isAllSelected()"
+              [disabled]="readOnly"
+              (change)="toggleAll($any($event.target).checked)"
+            />
+            <span>Select All</span>
+          </label>
+        </th>
+        <th *ngFor="let col of columns" class="center-col">{{ col.label }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let row of rows">
+        <td class="module-cell">{{ row.label }}</td>
+        <td class="center-col">
+          <input
+            type="checkbox"
+            [checked]="isRowAllSelected(row)"
+            [disabled]="readOnly"
+            (change)="toggleRow(row, $any($event.target).checked)"
+          />
+        </td>
+        <td *ngFor="let col of columns" class="center-col">
+          <ng-container *ngIf="row.byCol[col.key] as perm; else dash">
+            <input
+              type="checkbox"
+              [checked]="isSelected(perm.id)"
+              [disabled]="readOnly"
+              [title]="perm.name"
+              (change)="toggleOne(perm.id, $any($event.target).checked)"
+            />
+          </ng-container>
+          <ng-template #dash><span class="dash">—</span></ng-template>
+        </td>
+      </tr>
+      <tr *ngIf="rows.length === 0">
+        <td [attr.colspan]="columns.length + 2" class="empty-cell">No permissions available.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

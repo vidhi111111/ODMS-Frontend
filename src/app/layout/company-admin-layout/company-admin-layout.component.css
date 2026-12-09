@@ -1,0 +1,33 @@
+.layout-shell {
+  min-height: 100vh;
+  background: var(--background, #f4f7fb);
+}
+
+.body-container {
+  display: flex;
+  padding-top: 70px;
+}
+
+.content-area {
+  margin-left: 250px;
+  width: calc(100% - 250px);
+  min-height: calc(100vh - 70px);
+  padding: 28px 32px 40px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  transition: margin-left 0.22s ease, width 0.22s ease;
+}
+
+.content-area.collapsed {
+  margin-left: 74px;
+  width: calc(100% - 74px);
+}
+
+@media (max-width: 900px) {
+  .content-area,
+  .content-area.collapsed {
+    margin-left: 0;
+    width: 100%;
+    padding: 20px 16px 32px;
+  }
+}

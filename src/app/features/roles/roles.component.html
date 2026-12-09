@@ -1,35 +1,46 @@
-<div class="feature-page">
-  <app-page-header
-    badgeText="Company Admin • Access Control"
-    title="Roles & Fixed Permission Catalogue"
-    subtitle="System roles and company-scoped custom roles backed by the fixed ODMS permission catalogue">
-  </app-page-header>
+<app-page-header
+  [title]="authService.isSuperAdmin() ? 'Roles & Catalogs' : 'Roles & Permissions'"
+  [subtitle]="authService.isSuperAdmin() ? 'Platform role catalogue (Company, Dashboard, Audit)' : 'Manage company roles and module permissions'"
+></app-page-header>
 
-  <div class="feature-grid">
-    <section class="card-panel">
-      <h3>Available Roles ({{ roles.length }})</h3>
-      <div class="item-list">
-        <div class="list-row" *ngFor="let r of roles">
-          <div>
-            <strong>{{ r.name }}</strong>
-            <small>{{ r.description || 'Custom Company Role' }}</small>
-          </div>
-          <div class="badge-group">
-            <app-status-badge [status]="r.scope || 'COMPANY'"></app-status-badge>
-            <app-status-badge [status]="r.is_system ? 'SYSTEM' : 'CUSTOM'"></app-status-badge>
-          </div>
+<div class="roles-layout">
+  <section class="panel roles-list-panel">
+    <h3 class="section-title">Roles</h3>
+    <div *ngIf="isLoading" class="empty-note">Loading roles...</div>
+    <div class="role-cards">
+      <button
+        type="button"
+        class="role-card"
+        *ngFor="let role of roles"
+        [class.active]="selectedRole?.id === role.id"
+        (click)="selectRole(role)">
+        <div class="role-card-top">
+          <strong>{{ role.name }}</strong>
+          <app-status-badge [status]="role.scope"></app-status-badge>
         </div>
-      </div>
-    </section>
+        <small class="role-meta">
+          {{ role.is_system ? 'System Role (Locked)' : 'Custom Role' }} · {{ role.permissions.length }} permissions
+        </small>
+      </button>
+    </div>
+  </section>
 
-    <section class="card-panel">
-      <h3>Fixed Permission Catalogue ({{ permissions.length }})</h3>
-      <div class="perm-grid">
-        <div class="perm-chip" *ngFor="let p of permissions">
-          <strong>{{ p.name }}</strong>
-          <small>{{ p.module || 'module' }} • {{ p.action || 'action' }}</small>
-        </div>
+  <section class="panel matrix-panel">
+    <div class="matrix-header" *ngIf="selectedRole">
+      <div>
+        <h3 class="section-title">{{ selectedRole.name }} — Permission Catalogue</h3>
+        <p class="section-sub">
+          {{ selectedRole.is_system ? 'System roles are read-only.' : 'Use Select All or individual checkboxes to configure permissions.' }}
+        </p>
       </div>
-    </section>
-  </div>
+      <app-status-badge [status]="selectedRole.is_system ? 'LOCKED' : 'EDITABLE'"></app-status-badge>
+    </div>
+
+    <app-permission-matrix
+      [permissions]="filteredPermissions"
+      [selectedIds]="selectedPermissionIds"
+      [readOnly]="!!selectedRole?.is_system"
+      (selectionChange)="onSelectionChange($event)">
+    </app-permission-matrix>
+  </section>
 </div>

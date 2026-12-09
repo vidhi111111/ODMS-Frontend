@@ -90,73 +90,15 @@
   </app-pagination>
 </section>
 
-<!-- Create / Edit Drawer -->
-<div *ngIf="showDrawer" class="overlay" (click)="closeDrawer()">
-  <div class="drawer" (click)="$event.stopPropagation()">
-    <div class="drawer-header">
-      <h3>{{ editingCompany ? 'Edit Company' : 'Create Company' }}</h3>
-      <button type="button" class="btn-close" (click)="closeDrawer()">×</button>
-    </div>
-
-    <div *ngIf="formError" class="error-banner">{{ formError }}</div>
-
-    <form [formGroup]="companyForm" (ngSubmit)="saveCompany()" class="drawer-form">
-      <div class="form-section-title">Company Details</div>
-
-      <div class="form-field">
-        <label>Company Name <span class="req">*</span></label>
-        <input type="text" formControlName="name" placeholder="e.g. Oasis Gourmet Kitchens" />
-        <span class="field-error" *ngIf="isFieldInvalid('name')">Company name is required (min 2 chars).</span>
-      </div>
-
-      <div class="form-field" *ngIf="editingCompany">
-        <label>Company Code (Auto-Generated)</label>
-        <input type="text" formControlName="code" readonly class="readonly-input" />
-      </div>
-
-      <div class="form-field">
-        <label>Company Address <span class="req">*</span></label>
-        <input type="text" formControlName="address" placeholder="e.g. Bay Square 7, Business Bay, Dubai" />
-        <span class="field-error" *ngIf="isFieldInvalid('address')">Company address is required.</span>
-      </div>
-
-      <ng-container *ngIf="!editingCompany">
-        <div class="form-section-title">Initial Company Admin</div>
-
-        <div class="form-field">
-          <label>Admin Name <span class="req">*</span></label>
-          <input type="text" formControlName="admin_name" placeholder="e.g. Omar Al Falasi" />
-          <span class="field-error" *ngIf="isFieldInvalid('admin_name')">Admin name is required (min 2 chars).</span>
-        </div>
-
-        <div class="form-field">
-          <label>Admin Email <span class="req">*</span></label>
-          <input type="email" formControlName="admin_email" placeholder="e.g. omar@company.ae" />
-          <span class="field-error" *ngIf="isFieldInvalid('admin_email')">Enter a valid email address.</span>
-        </div>
-
-        <div class="form-field">
-          <label>Admin Mobile <span class="req">*</span></label>
-          <input type="text" formControlName="admin_mobile" maxlength="10" placeholder="e.g. 9876543210" />
-          <span class="field-error" *ngIf="isFieldInvalid('admin_mobile')">Valid 10-digit mobile number is required.</span>
-        </div>
-
-        <div class="form-field">
-          <label>Admin Password <span class="req">*</span></label>
-          <input type="password" formControlName="admin_password" placeholder="Min 6 characters" />
-          <span class="field-error" *ngIf="isFieldInvalid('admin_password')">Password must be at least 6 characters.</span>
-        </div>
-      </ng-container>
-
-      <div class="drawer-actions">
-        <button type="button" class="btn-secondary" (click)="closeDrawer()">Cancel</button>
-        <button type="submit" class="btn-primary-action" [disabled]="isSaving">
-          {{ isSaving ? 'Saving...' : (editingCompany ? 'Update Company' : 'Create Company') }}
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
+<!-- Reusable Create / Edit Company Drawer (@Input / @Output) -->
+<app-company-form-drawer
+  [open]="showDrawer"
+  [company]="editingCompany"
+  [saving]="isSaving"
+  [errorMessage]="formError"
+  (closed)="closeDrawer()"
+  (submitted)="handleFormSubmit($event)">
+</app-company-form-drawer>
 
 <!-- View Company Details Modal -->
 <div *ngIf="viewingCompany" class="overlay center-overlay" (click)="closeViewModal()">

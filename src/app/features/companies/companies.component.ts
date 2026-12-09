@@ -1,12 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CompanyRecord, CompanyService } from '../../core/services/company.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { ToastService } from '../../core/services/toast.service';
+import {
+  CompanyFormDrawerComponent,
+  CompanyFormSubmitEvent
+} from '../../shared/company-form-drawer/company-form-drawer.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.component';
@@ -17,11 +20,11 @@ import { ToggleSwitchComponent } from '../../shared/toggle-switch/toggle-switch.
   standalone: true,
   imports: [
     CommonModule,
-    ReactiveFormsModule,
     PageHeaderComponent,
     PaginationComponent,
     StatusBadgeComponent,
-    ToggleSwitchComponent
+    ToggleSwitchComponent,
+    CompanyFormDrawerComponent
   ],
   templateUrl: './companies.component.html',
   styleUrls: ['./companies.component.css']
@@ -49,16 +52,6 @@ export class CompaniesComponent implements OnInit {
   viewingCompany: CompanyRecord | null = null;
   formError = '';
 
-  companyForm = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(120)] }),
-    code: new FormControl('', { nonNullable: true }),
-    address: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
-    admin_name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(55)] }),
-    admin_email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
-    admin_mobile: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d{10}$/)] }),
-    admin_password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(6), Validators.maxLength(128)] })
-  });
-
   ngOnInit(): void {
     this.search$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
@@ -69,15 +62,6 @@ export class CompaniesComponent implements OnInit {
       });
 
     this.loadCompanies();
-  }
-
-  get f() {
-    return this.companyForm.controls;
-  }
-
-  isFieldInvalid(name: keyof typeof this.companyForm.controls): boolean {
-    const ctrl = this.companyForm.controls[name];
-    return !!(ctrl && ctrl.invalid && (ctrl.dirty || ctrl.touched));
   }
 
   loadCompanies(): void {
@@ -133,71 +117,27 @@ export class CompaniesComponent implements OnInit {
   openCreateDrawer(): void {
     this.editingCompany = null;
     this.formError = '';
-
-    this.f.admin_name.setValidators([Validators.required, Validators.minLength(2), Validators.maxLength(55)]);
-    this.f.admin_email.setValidators([Validators.required, Validators.email]);
-    this.f.admin_mobile.setValidators([Validators.required, Validators.pattern(/^\d{10}$/)]);
-    this.f.admin_password.setValidators([Validators.required, Validators.minLength(6), Validators.maxLength(128)]);
-    Object.values(this.f).forEach(ctrl => ctrl.updateValueAndValidity());
-
-    this.companyForm.reset({
-      name: '',
-      code: '',
-      address: '',
-      admin_name: '',
-      admin_email: '',
-      admin_mobile: '',
-      admin_password: ''
-    });
     this.showDrawer = true;
   }
 
   openEditDrawer(company: CompanyRecord): void {
     this.editingCompany = company;
     this.formError = '';
-
-    this.f.admin_name.clearValidators();
-    this.f.admin_email.clearValidators();
-    this.f.admin_mobile.clearValidators();
-    this.f.admin_password.clearValidators();
-    Object.values(this.f).forEach(ctrl => ctrl.updateValueAndValidity());
-
-    this.companyForm.reset({
-      name: company.name || '',
-      code: company.code || '',
-      address: company.address || '',
-      admin_name: '',
-      admin_email: '',
-      admin_mobile: '',
-      admin_password: ''
-    });
     this.showDrawer = true;
   }
 
   closeDrawer(): void {
-    if (this.isSaving) return;
     this.showDrawer = false;
     this.editingCompany = null;
     this.formError = '';
   }
 
-  saveCompany(): void {
-    this.companyForm.markAllAsTouched();
+  handleFormSubmit(event: CompanyFormSubmitEvent): void {
     this.formError = '';
-
-    if (this.companyForm.invalid) {
-      this.formError = 'Please fix the highlighted fields before saving.';
-      return;
-    }
-
-    const raw = this.companyForm.getRawValue();
     this.isSaving = true;
 
-    if (this.editingCompany) {
-      this.companyService.updateCompany(this.editingCompany.id, {
-        name: raw.name.trim(),
-        address: raw.address.trim()
-      }).subscribe({
+    if (event.mode === 'edit' && event.companyId && event.updatePayload) {
+      this.companyService.updateCompany(event.companyId, event.updatePayload).subscribe({
         next: res => {
           this.isSaving = false;
           this.showDrawer = false;
@@ -209,16 +149,8 @@ export class CompaniesComponent implements OnInit {
           this.formError = err?.error?.message || 'Failed to update company.';
         }
       });
-    } else {
-      this.companyService.createCompany({
-        name: raw.name.trim(),
-        address: raw.address.trim(),
-        is_active: true,
-        admin_name: raw.admin_name.trim(),
-        admin_email: raw.admin_email.trim().toLowerCase(),
-        admin_mobile: raw.admin_mobile.trim(),
-        admin_password: raw.admin_password
-      }).subscribe({
+    } else if (event.mode === 'create' && event.createPayload) {
+      this.companyService.createCompany(event.createPayload).subscribe({
         next: res => {
           this.isSaving = false;
           this.showDrawer = false;

@@ -78,13 +78,22 @@ export interface AuditLogRecord {
   created_on: string;
 }
 
+export interface PermissionItem {
+  id: string;
+  name: string;
+  description?: string;
+  module: string;
+  action: string;
+  level: string;
+}
+
 export interface RoleRecord {
   id: string;
   name: string;
   description?: string;
   scope: string;
   is_system: boolean;
-  permissions: { id: string; name: string; module: string; action: string; level: string }[];
+  permissions: PermissionItem[];
 }
 
 export interface CompanyUserRecord {
@@ -156,6 +165,10 @@ export class CompanyService {
 
   getRoles(): Observable<{ success: boolean; data: RoleRecord[]; total: number }> {
     return this.api.get<{ success: boolean; data: RoleRecord[]; total: number }>('/role');
+  }
+
+  getPermissions(): Observable<{ success: boolean; data: PermissionItem[]; total: number }> {
+    return this.api.get<{ success: boolean; data: PermissionItem[]; total: number }>('/permission');
   }
 
   getCompanyUsers(page = 1, limit = 20): Observable<{ success: boolean; data: CompanyUserRecord[]; total: number }> {

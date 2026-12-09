@@ -36,6 +36,13 @@ export const routes: Routes = [
         data: { scope: 'GLOBAL', permission: 'view_company' },
         loadComponent: () =>
           import('./features/companies/companies.component').then(m => m.CompaniesComponent)
+      },
+      {
+        path: 'roles',
+        canActivate: [permissionGuard('view_role')],
+        data: { scope: 'GLOBAL', permission: 'view_role' },
+        loadComponent: () =>
+          import('./features/roles/roles.component').then(m => m.RolesComponent)
       }
     ]
   },
